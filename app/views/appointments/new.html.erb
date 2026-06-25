@@ -1,0 +1,146 @@
+<% display_slots = (@display_slots || @available_slots || []) %>
+<% selected_start_token = @appointment.scheduled_start&.to_i %>
+
+<div class="min-h-screen bg-gray-50 py-10">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <%= link_to "← Back to Doctor Profile", doctor_path(@doctor), class: "inline-flex items-center text-sm font-medium text-primary-600 hover:text-primary-700" %>
+
+    <div class="mt-6 rounded-lg bg-white shadow-sm" data-controller="appointment">
+      <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+        <div>
+          <p class="text-xs uppercase tracking-wide text-gray-500">Booking with</p>
+          <h1 class="mt-1 text-2xl font-bold text-gray-900"><%= @doctor.full_name %></h1>
+          <% if @doctor.specialization.present? %>
+            <p class="text-sm text-primary-600"><%= @doctor.specialization %></p>
+          <% end %>
+        </div>
+
+        <div class="flex-shrink-0">
+          <% if @doctor.profile_photo.attached? %>
+            <%= image_tag @doctor.profile_photo, class: "h-16 w-16 rounded-full object-cover border-2 border-primary-100", alt: @doctor.full_name %>
+          <% else %>
+            <div class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-primary-100 bg-primary-50 text-primary-500">
+              <span class="text-lg font-semibold"><%= @doctor.full_name.first.upcase %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="px-6 py-6">
+        <% if @appointment.errors.any? %>
+          <div class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
+            <p class="text-sm font-semibold text-red-700">Please fix the following:</p>
+            <ul class="mt-2 list-disc pl-5 text-sm text-red-600">
+              <% @appointment.errors.full_messages.each do |message| %>
+                <li><%= message %></li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <%= form_with model: @appointment, url: appointments_path, data: { appointment_target: "form" } do |f| %>
+          <%= f.hidden_field :doctor_id, value: @doctor.id %>
+          <%= f.hidden_field :scheduled_start, value: @appointment.scheduled_start&.iso8601 %>
+          <%= f.hidden_field :scheduled_end, value: @appointment.scheduled_end&.iso8601 %>
+
+          <div class="space-y-6">
+            <div>
+              <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-900">Select a Time</h2>
+                <% if @selected_date.present? %>
+                  <span class="text-sm text-gray-500"><%= @selected_date.strftime("%A, %B %d") %></span>
+                <% end %>
+              </div>
+
+              <% if display_slots.any? %>
+                <div class="mt-4 space-y-4" data-appointment-target="timeSlots">
+                  <% display_slots.group_by { |slot| slot[:start].to_date }.each do |date, slots| %>
+                    <div class="rounded-lg border border-gray-100 p-4">
+                      <p class="text-sm font-medium text-gray-700"><%= date.strftime("%A, %B %d") %></p>
+                      <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <% slots.each do |slot| %>
+                          <% start_time = slot[:start] %>
+                          <% end_time = slot[:end] %>
+                          <% selected = selected_start_token.present? && start_time.to_i == selected_start_token %>
+                          <% button_classes = "w-full rounded-lg border px-4 py-3 text-left transition duration-200" %>
+                          <% if selected %>
+                            <% button_classes += " bg-primary-600 text-white border-primary-600 shadow" %>
+                          <% else %>
+                            <% button_classes += " bg-gray-100 text-gray-900 border-transparent hover:border-primary-300 hover:bg-primary-50" %>
+                          <% end %>
+
+                          <button
+                            type="button"
+                            class="<%= button_classes %>"
+                            data-action="click->appointment#selectSlot"
+                            data-start-time="<%= start_time.iso8601 %>"
+                            data-end-time="<%= end_time.iso8601 %>">
+                            <span class="block text-sm font-semibold"><%= "#{start_time.strftime("%I:%M %p")} - #{end_time.strftime("%I:%M %p")}" %></span>
+                            <span class="block text-xs text-gray-500">Duration: <%= distance_of_time_in_words(start_time, end_time) %></span>
+                          </button>
+                        <% end %>
+                      </div>
+                    </div>
+                  <% end %>
+                </div>
+              <% else %>
+                <div class="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+                  <p class="text-sm font-medium text-yellow-800">
+                    No appointment slots are available<%= @selected_date.present? ? " on #{ @selected_date.strftime("%B %d") }" : " right now" %>.
+                  </p>
+                  <p class="mt-1 text-sm text-yellow-700">
+                    Please check back later or contact the clinic for assistance.
+                  </p>
+                </div>
+              <% end %>
+            </div>
+
+            <div>
+              <h2 class="text-lg font-semibold text-gray-900">Share any notes</h2>
+              <p class="text-sm text-gray-500">Let the doctor know anything specific before the visit.</p>
+              <%= f.text_area :patient_notes, rows: 4, class: "mt-3 w-full rounded-lg border border-gray-200 px-4 py-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500", placeholder: "Describe your symptoms or request a focus for the consultation..." %>
+            </div>
+
+            <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+              <h3 class="text-sm font-semibold text-gray-800">Consultation Fees</h3>
+              <dl class="mt-2 space-y-1 text-sm text-gray-600">
+                <div class="flex items-center justify-between">
+                  <dt>Initial payment</dt>
+                  <dd class="font-medium text-gray-900"><%= number_to_currency(@doctor.consultation_fee_initial || 0, unit: "Rs ") %></dd>
+                </div>
+                <div class="flex items-center justify-between">
+                  <dt>Due after visit</dt>
+                  <dd class="font-medium text-gray-900"><%= number_to_currency(@doctor.consultation_fee_due || 0, unit: "Rs ") %></dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- Patient Consent -->
+            <div class="rounded-lg border border-blue-200 bg-blue-50 p-5">
+              <div class="flex items-start gap-3">
+                <%= f.check_box :patient_history_consent, class: "mt-1 h-5 w-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500", id: "consent_checkbox" %>
+                <div class="flex-1">
+                  <label for="consent_checkbox" class="block text-sm font-semibold text-gray-900 cursor-pointer">
+                    Share my medical history with this doctor
+                  </label>
+                  <p class="mt-1 text-xs text-gray-600">
+                    By checking this box, you grant Dr. <%= @doctor.full_name %> access to your medical history, including past conditions, medications, prescriptions, and reports.
+                    If you do not consent, the doctor will only see the symptoms and information you provide for this specific appointment.
+                  </p>
+                  <p class="mt-2 text-xs font-medium text-blue-700">
+                    Note: You must arrive 20 minutes before your scheduled appointment time.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-8 flex flex-wrap items-center justify-end gap-3">
+            <%= link_to "Cancel", doctor_path(@doctor), class: "inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100" %>
+            <%= f.submit "Confirm Appointment", class: "inline-flex items-center rounded-lg bg-primary-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:bg-primary-300", disabled: @appointment.scheduled_start.blank? %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

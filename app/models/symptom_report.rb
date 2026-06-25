@@ -44,7 +44,10 @@ class SymptomReport < ApplicationRecord
   def recommended_doctors(patient_location: nil)
     return User.none if ai_recommended_specializations.blank?
 
-    doctors = User.verified_doctors.where(specialization: ai_recommended_specializations)
+    # Use by_specialization scope which joins with doctor_profile
+    doctors = User.verified_doctors
+                  .joins(:doctor_profile)
+                  .where(doctors: { specialization: ai_recommended_specializations })
 
     # Only apply location-based filtering and ordering if patient has coordinates
     if patient_location && patient.latitude.present? && patient.longitude.present?
@@ -53,14 +56,14 @@ class SymptomReport < ApplicationRecord
       # Order by distance from patient
       doctors = doctors.order(
         Arel.sql("(6371 * acos(
-          cos(radians(#{patient.latitude.to_f})) * cos(radians(latitude)) *
-          cos(radians(longitude) - radians(#{patient.longitude.to_f})) +
-          sin(radians(#{patient.latitude.to_f})) * sin(radians(latitude))
+          cos(radians(#{patient.latitude.to_f})) * cos(radians(users.latitude)) *
+          cos(radians(users.longitude) - radians(#{patient.longitude.to_f})) +
+          sin(radians(#{patient.latitude.to_f})) * sin(radians(users.latitude))
         )) ASC")
       )
     else
       # If no patient location, just order by name
-      doctors = doctors.order(:full_name)
+      doctors = doctors.order('users.full_name')
     end
 
     doctors

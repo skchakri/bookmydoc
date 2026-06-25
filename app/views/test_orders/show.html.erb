@@ -149,14 +149,14 @@
                           <p class="text-xs text-gray-500"><%= number_to_human_size(result_upload.file.byte_size) %></p>
                         </div>
                       </div>
-                      <%= link_to "Download", rails_blob_path(result_upload.file, disposition: "attachment"),
+                      <%= link_to "Download", download_test_result_path(result_upload),
                           class: "inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500" %>
                     </div>
 
                     <!-- Image Preview for images -->
                     <% if result_upload.file.content_type.start_with?('image/') %>
                       <div class="mt-4">
-                        <%= image_tag result_upload.file, class: "max-w-full h-auto rounded-lg border border-gray-200" %>
+                        <%= image_tag download_test_result_path(result_upload, disposition: "inline"), class: "max-w-full h-auto rounded-lg border border-gray-200" %>
                       </div>
                     <% end %>
                   </div>

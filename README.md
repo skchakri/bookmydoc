@@ -290,11 +290,7 @@ Replace stub in `app/services/otp_service.rb` with:
 - Any Indian SMS gateway
 
 ### Payment Gateway
-Replace stub in `app/services/payment_service.rb` with:
-- Razorpay
-- PhonePe
-- Paytm
-- Any UPI payment gateway
+PhonePe Standard Checkout integration is implemented in `app/services/payment_service.rb`. Configure the environment variables listed below and provide sandbox/production credentials to activate live flows. The service exposes helpers to charge the initial consultation fee, collect the remaining amount post-visit, and initiate refunds automatically when an appointment is cancelled within the policy window.
 
 ### AI/Medical Analysis
 Replace stub in `app/services/ai_triage_service.rb` with:
@@ -313,6 +309,11 @@ DATABASE_PASSWORD=bookmydoc_dev_password
 REDIS_URL=redis://localhost:6379/0
 RAILS_ENV=development
 PORT=7000
+PHONEPE_MERCHANT_ID=your_merchant_id
+PHONEPE_SALT_KEY=your_salt_key
+PHONEPE_SALT_INDEX=1
+# Optional: override to point at sandbox or production base URL
+PHONEPE_BASE_URL=https://api-preprod.phonepe.com/apis/pg-sandbox
 ```
 
 ## Hotwire Native (Mobile Apps)

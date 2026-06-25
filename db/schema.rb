@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2025_10_28_060217) do
+ActiveRecord::Schema[7.1].define(version: 2025_11_01_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -71,11 +71,26 @@ ActiveRecord::Schema[7.1].define(version: 2025_10_28_060217) do
     t.datetime "moved_from"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "initial_payment_transaction_id"
+    t.string "initial_payment_status"
+    t.string "initial_payment_reference"
+    t.jsonb "initial_payment_payload", default: {}
+    t.string "refund_transaction_id"
+    t.string "refund_reference"
+    t.string "refund_status"
+    t.jsonb "refund_payload", default: {}
+    t.string "remaining_payment_transaction_id"
+    t.string "remaining_payment_status"
+    t.string "remaining_payment_reference"
+    t.jsonb "remaining_payment_payload", default: {}
     t.index ["doctor_id", "scheduled_start"], name: "index_appointments_on_doctor_id_and_scheduled_start"
     t.index ["doctor_id"], name: "index_appointments_on_doctor_id"
+    t.index ["initial_payment_transaction_id"], name: "index_appointments_on_initial_payment_transaction_id"
     t.index ["patient_id", "scheduled_start"], name: "index_appointments_on_patient_id_and_scheduled_start"
     t.index ["patient_id"], name: "index_appointments_on_patient_id"
     t.index ["payment_status"], name: "index_appointments_on_payment_status"
+    t.index ["refund_transaction_id"], name: "index_appointments_on_refund_transaction_id"
+    t.index ["remaining_payment_transaction_id"], name: "index_appointments_on_remaining_payment_transaction_id"
     t.index ["status"], name: "index_appointments_on_status"
   end
 

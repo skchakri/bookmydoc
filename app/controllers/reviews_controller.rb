@@ -21,7 +21,7 @@ class ReviewsController < ApplicationController
   private
 
   def set_doctor
-    @doctor = User.verified_doctors.find(params[:doctor_id])
+    @doctor = User.find_verified_doctor!(params[:doctor_id])
   end
 
   def review_params

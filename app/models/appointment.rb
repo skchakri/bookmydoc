@@ -35,8 +35,13 @@ class Appointment < ApplicationRecord
 
   # Callbacks
   after_update :notify_patient_if_rescheduled, if: :saved_change_to_scheduled_start?
+  before_save :set_consent_timestamp
 
   # Instance methods
+  def patient_granted_history_access?
+    patient_history_consent == true
+  end
+
   def reschedule!(new_start, new_end)
     self.moved_from = scheduled_start
     self.scheduled_start = new_start
@@ -72,6 +77,69 @@ class Appointment < ApplicationRecord
 
   def duration_minutes
     ((scheduled_end - scheduled_start) / 60).to_i
+  end
+
+  def cancellable_by_patient?
+    return false if scheduled_start.blank?
+
+    Time.current <= (scheduled_start - 24.hours)
+  end
+
+  def initial_amount_in_paise
+    ((initial_fee_amount || 0).to_f * 100).to_i
+  end
+
+  def remaining_amount_in_paise
+    ((remaining_fee_amount || 0).to_f * 100).to_i
+  end
+
+  def remaining_payment_due?
+    remaining_fee_amount.to_f.positive? && payment_status == 'partial_paid'
+  end
+
+  # Returns background color class based on appointment status
+  def status_background_color
+    if completed?
+      'bg-gray-100' # Grey for completed
+    elsif currently_running?
+      'bg-green-100' # Green for currently running
+    else
+      'bg-white' # White for future/pending
+    end
+  end
+
+  # Check if appointment is currently in progress
+  def currently_running?
+    now = Time.current
+    now >= scheduled_start && now <= scheduled_end && !completed? && !cancelled?
+  end
+
+  # Same ordering the doctor's timeline/drag-reorder uses
+  QUEUE_ORDER = Arel.sql('COALESCE(position, 999999), scheduled_start ASC').freeze
+
+  # All bookings holding a place in this doctor's queue for the appointment day
+  def day_queue
+    doctor.doctor_appointments
+          .where(scheduled_start: scheduled_start.all_day)
+          .where(status: [:confirmed, :moved_by_doctor, :completed])
+          .order(QUEUE_ORDER)
+  end
+
+  # Queue summary safe to show a patient: counts only, never other patients' details.
+  # Returns nil for appointments that don't hold a queue place (pending payment, cancelled).
+  def queue_info
+    return nil unless confirmed? || moved_by_doctor?
+
+    queue = day_queue.to_a
+    index = queue.index { |a| a.id == id }
+    return nil if index.nil?
+
+    {
+      number: index + 1,
+      total: queue.size,
+      ahead: queue.first(index).count { |a| !a.completed? },
+      doctor_busy: queue.any?(&:currently_running?)
+    }
   end
 
   private
@@ -111,6 +179,14 @@ class Appointment < ApplicationRecord
         body: "Your appointment has been rescheduled by Dr. #{doctor.full_name}",
         metadata: { appointment_id: id, action: 'rescheduled' }
       )
+    end
+  end
+
+  def set_consent_timestamp
+    if patient_history_consent_changed? && patient_history_consent == true
+      self.consent_given_at = Time.current
+    elsif patient_history_consent_changed? && patient_history_consent == false
+      self.consent_given_at = nil
     end
   end
 end

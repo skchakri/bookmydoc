@@ -2,7 +2,14 @@ class User < ApplicationRecord
   has_secure_password
 
   # Enums
-  enum role: { patient: 0, doctor: 1, admin: 2 }
+  enum role: { patient: 0, doctor: 1, admin: 2, lab: 3, pharmacy: 4, organization: 5 }
+
+  # Polymorphic associations to specialized models
+  has_one :patient_profile, class_name: 'Patient', dependent: :destroy
+  has_one :doctor_profile, class_name: 'Doctor', dependent: :destroy
+  has_one :lab_profile, class_name: 'Lab', dependent: :destroy
+  has_one :organization_profile, class_name: 'Organization', dependent: :destroy
+  has_one :pharmacy_profile, class_name: 'Pharmacy', dependent: :destroy
 
   # Active Storage attachments
   has_one_attached :avatar
@@ -26,22 +33,46 @@ class User < ApplicationRecord
   has_many :reviews_as_doctor, class_name: 'Review', foreign_key: :doctor_id, dependent: :destroy
   has_many :reviews_as_patient, class_name: 'Review', foreign_key: :patient_id, dependent: :destroy
 
+  # Patient medical history
+  has_many :medical_conditions, class_name: 'PatientMedicalCondition', foreign_key: :patient_id, dependent: :destroy
+  has_many :medications, class_name: 'PatientMedication', foreign_key: :patient_id, dependent: :destroy
+  has_many :prescriptions, class_name: 'PatientPrescription', foreign_key: :patient_id, dependent: :destroy
+  has_many :medical_reports, class_name: 'PatientMedicalReport', foreign_key: :patient_id, dependent: :destroy
+  has_many :allergies, class_name: 'PatientAllergy', foreign_key: :patient_id, dependent: :destroy
+  has_many :surgeries, class_name: 'PatientSurgery', foreign_key: :patient_id, dependent: :destroy
+
+  # Doctor blocked slots
+  has_many :blocked_slots, class_name: 'DoctorBlockedSlot', foreign_key: :doctor_id, dependent: :destroy
+
   # Callbacks
-  before_validation :generate_slug, if: -> { slug.blank? && doctor? }
+  # Note: slug generation for doctors is now handled in the Doctor model
+
+  # Delegations for backward compatibility (will be removed after full migration)
+  # Doctor-specific delegations
+  delegate :specialization, :slug, :clinic_address, :about_bio, :bio,
+           :consultation_fee_initial, :consultation_fee_due, :certificates, :awards_data,
+           :testimonials_count, to: :doctor_profile, prefix: false, allow_nil: true
+
+  # Patient-specific delegations
+  delegate :age, :bmi, :bmi_category, :profile_completion_percentage,
+           to: :patient_profile, prefix: false, allow_nil: true
 
   # Validations
   validates :full_name, presence: true
   validates :phone_number, presence: true, uniqueness: true, format: { with: /\A\+?[0-9]{10,15}\z/, message: "must be a valid phone number" }
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true }
   validates :role, presence: true
-  validates :specialization, presence: true, if: :doctor?
-  validates :consultation_fee_initial, numericality: { greater_than_or_equal_to: 0 }, if: :doctor?
-  validates :consultation_fee_due, numericality: { greater_than_or_equal_to: 0 }, if: :doctor?
-  validates :slug, uniqueness: true, allow_nil: true
+  # Doctor validations - kept for backward compatibility during migration
+  validates :specialization, presence: true, if: -> { doctor? && doctor_profile.blank? }
+  validates :consultation_fee_initial, numericality: { greater_than_or_equal_to: 0 }, if: -> { doctor? && doctor_profile.blank? }
+  validates :consultation_fee_due, numericality: { greater_than_or_equal_to: 0 }, if: -> { doctor? && doctor_profile.blank? }
+  validates :slug, uniqueness: true, allow_nil: true, if: -> { doctor? && doctor_profile.blank? }
 
   # Scopes
   scope :verified_doctors, -> { where(role: :doctor, is_verified: true) }
-  scope :by_specialization, ->(spec) { where(specialization: spec) }
+  scope :by_specialization, ->(spec) {
+    joins(:doctor_profile).where(doctors: { specialization: spec })
+  }
   scope :nearby, ->(lat, lng, radius_km = 20) {
     where("
       (6371 * acos(
@@ -52,6 +83,25 @@ class User < ApplicationRecord
       lat, lng, lat, radius_km
     )
   }
+
+  def self.find_verified_doctor!(identifier)
+    scope = verified_doctors.joins(:doctor_profile)
+
+    # Try finding by doctor_profile slug first
+    user = scope.find_by(doctors: { slug: identifier })
+    return user if user
+
+    # Fall back to user slug for backward compatibility during migration
+    user = scope.find_by(slug: identifier)
+    return user if user
+
+    # Finally try by ID if identifier is numeric
+    if identifier.to_s.match?(/\A\d+\z/)
+      verified_doctors.find_by!(id: identifier)
+    else
+      raise ActiveRecord::RecordNotFound, "Couldn't find verified doctor with identifier: #{identifier}"
+    end
+  end
 
   # Instance methods
   def appointments
@@ -118,24 +168,16 @@ class User < ApplicationRecord
   end
 
   def to_param
-    slug.presence || id.to_s
-  end
-
-  private
-
-  def generate_slug
-    return unless doctor? && full_name.present?
-
-    base_slug = full_name.parameterize
-    candidate_slug = base_slug
-    counter = 1
-
-    # Ensure uniqueness by appending a number if needed
-    while User.where(slug: candidate_slug).where.not(id: id).exists?
-      candidate_slug = "#{base_slug}-#{counter}"
-      counter += 1
+    # For doctors, prefer doctor_profile slug, fall back to user slug, then id
+    if doctor? && doctor_profile&.slug.present?
+      doctor_profile.slug
+    elsif slug.present?
+      slug
+    else
+      id.to_s
     end
-
-    self.slug = candidate_slug
   end
+
+  # Note: age, bmi, bmi_category, and profile_completion_percentage are now delegated to patient_profile
+  # Note: specialization, consultation fees, and other doctor fields are delegated to doctor_profile
 end

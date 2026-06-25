@@ -10,6 +10,7 @@ import AvailabilityCalendarController from "controllers/availability_calendar_co
 import ScrollToBottomController from "controllers/scroll_to_bottom_controller"
 import DoctorAutocompleteController from "controllers/doctor_autocomplete_controller"
 import SpecializationSearchController from "controllers/specialization_search_controller"
+import QueueStatusController from "controllers/queue_status_controller"
 
 // Register controllers
 application.register("hello", HelloController)
@@ -21,3 +22,4 @@ application.register("availability-calendar", AvailabilityCalendarController)
 application.register("scroll-to-bottom", ScrollToBottomController)
 application.register("doctor-autocomplete", DoctorAutocompleteController)
 application.register("specialization-search", SpecializationSearchController)
+application.register("queue-status", QueueStatusController)
