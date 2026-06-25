@@ -1,0 +1,157 @@
+<div class="space-y-6">
+  <!-- Upload Report Button -->
+  <div class="flex justify-end">
+    <button onclick="showReportModal()" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 shadow-sm">
+      <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+      </svg>
+      Upload Medical Report
+    </button>
+  </div>
+
+  <!-- Reports List -->
+  <% if medical_reports.any? %>
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <% medical_reports.each do |report| %>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
+          <div class="flex items-start justify-between mb-4">
+            <div class="flex-shrink-0">
+              <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="ml-auto">
+              <%= button_to patients_medical_history_destroy_report_path(id: report.id), method: :delete, data: { confirm: 'Delete this report?' }, class: "text-red-600 hover:text-red-800" do %>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              <% end %>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="font-semibold text-gray-900"><%= report.report_type %></h4>
+
+            <div class="space-y-1 text-sm text-gray-600">
+              <div class="flex items-center">
+                <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <%= report.report_date.strftime("%B %d, %Y") %>
+              </div>
+
+              <% if report.uploaded_by.present? %>
+                <div class="flex items-center">
+                  <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                  </svg>
+                  Uploaded by: <%= report.uploaded_by %>
+                </div>
+              <% end %>
+
+              <% if report.notes.present? %>
+                <p class="mt-2 text-gray-600"><%= report.notes %></p>
+              <% end %>
+            </div>
+          </div>
+
+          <% if report.report_file.attached? %>
+            <div class="mt-4 pt-4 border-t border-gray-200">
+              <%= link_to download_report_path(report), target: "_blank", class: "inline-flex items-center text-sm font-medium text-primary-600 hover:text-primary-700" do %>
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Download Report
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center">
+      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+      <h3 class="mt-2 text-sm font-medium text-gray-900">No medical reports</h3>
+      <p class="mt-1 text-sm text-gray-500">Upload your lab reports, test results, and other medical documents.</p>
+    </div>
+  <% end %>
+</div>
+
+<!-- Upload Report Modal -->
+<div id="report-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+  <div class="relative top-20 mx-auto p-5 border w-full max-w-md shadow-lg rounded-md bg-white">
+    <div class="mt-3">
+      <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">Upload Medical Report</h3>
+
+      <%= form_with url: patients_medical_history_create_report_path, method: :post, multipart: true, class: "space-y-4" do |f| %>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Report Type *</label>
+          <%= f.select 'patient_medical_report[report_type]',
+            options_for_select([
+              ['Blood Test', 'Blood Test'],
+              ['X-Ray', 'X-Ray'],
+              ['MRI Scan', 'MRI Scan'],
+              ['CT Scan', 'CT Scan'],
+              ['Ultrasound', 'Ultrasound'],
+              ['ECG/EKG', 'ECG/EKG'],
+              ['Pathology Report', 'Pathology Report'],
+              ['Biopsy Report', 'Biopsy Report'],
+              ['Other', 'Other']
+            ]),
+            { include_blank: 'Select report type' },
+            class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm",
+            required: true
+          %>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Report Date *</label>
+          <%= f.date_field 'patient_medical_report[report_date]',
+            class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm",
+            required: true
+          %>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Report File</label>
+          <%= f.file_field 'patient_medical_report[report_file]',
+            accept: "image/*,.pdf",
+            class: "mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
+          %>
+          <p class="mt-1 text-xs text-gray-500">PDF or image files accepted</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Notes</label>
+          <%= f.text_area 'patient_medical_report[notes]',
+            rows: 3,
+            class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm",
+            placeholder: "Additional details about the report..."
+          %>
+        </div>
+
+        <div class="flex gap-3 justify-end">
+          <button type="button" onclick="hideReportModal()" class="px-4 py-2 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+          <%= f.submit "Upload", class: "px-4 py-2 bg-primary-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-primary-700" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showReportModal() {
+    document.getElementById('report-modal').classList.remove('hidden');
+  }
+
+  function hideReportModal() {
+    document.getElementById('report-modal').classList.add('hidden');
+  }
+</script>
