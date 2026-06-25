@@ -11,6 +11,19 @@ TestOrder.delete_all
 Appointment.delete_all
 AppointmentSlot.delete_all
 SymptomReport.delete_all
+PharmacyOrderItem.delete_all
+PharmacyOrder.delete_all
+DoctorOrganization.delete_all
+PatientMedicalReport.delete_all
+PatientSurgery.delete_all
+PatientAllergy.delete_all
+PatientMedication.delete_all
+PatientMedicalCondition.delete_all
+Patient.delete_all
+Doctor.delete_all
+Lab.delete_all
+Pharmacy.delete_all
+Organization.delete_all
 User.delete_all
 
 puts "Creating users..."
@@ -884,12 +897,133 @@ puts "  Password: patient123"
 puts "  Names: Priya Mehta, Vikram Singh, Anjali Kapoor,"
 puts "         Rohan Malhotra, Kavita Joshi, Arjun Nair, Neha Gupta"
 puts ""
+
+# ===== LAB ACCOUNTS =====
+puts "\nCreating lab accounts..."
+
+vijay_lab = User.create!(
+  full_name: "Vijay Labs",
+  phone_number: "+919111111111",
+  email: "contact@vijaylabs.com",
+  password: "lab123456",
+  password_confirmation: "lab123456",
+  role: :lab,
+  organization_name: "Vijay Diagnostic Labs Private Limited",
+  lab_license_number: "LAB-MH-2018-12345",
+  lab_type: "Diagnostic",
+  location_city: "Mumbai",
+  location_pin_code: "400001",
+  address: "123 MG Road, Fort, Mumbai - 400001",
+  latitude: 18.9338,
+  longitude: 72.8350,
+  is_verified: true,
+  phone_verified_at: Time.current
+)
+
+apollo_lab = User.create!(
+  full_name: "Apollo Diagnostics",
+  phone_number: "+919222222222",
+  email: "info@apollodiagnostics.com",
+  password: "lab123456",
+  password_confirmation: "lab123456",
+  role: :lab,
+  organization_name: "Apollo Diagnostics Limited",
+  lab_license_number: "LAB-MH-2015-67890",
+  lab_type: "Pathology",
+  location_city: "Mumbai",
+  location_pin_code: "400028",
+  address: "456 Linking Road, Bandra West, Mumbai - 400028",
+  latitude: 19.0625,
+  longitude: 72.8291,
+  is_verified: true,
+  phone_verified_at: Time.current
+)
+
+puts "✓ Created 2 lab accounts: Vijay Labs (+919111111111), Apollo (+919222222222) / lab123456"
+
+# ===== COMPREHENSIVE PATIENT =====
+puts "\nCreating comprehensive patient with full medical history..."
+
+complete_patient = User.create!(
+  full_name: "Rahul Sharma",
+  phone_number: "+919333333333",
+  email: "rahul.sharma@example.com",
+  password: "patient123",
+  password_confirmation: "patient123",
+  role: :patient,
+  location_city: "Mumbai",
+  location_pin_code: "400002",
+  address: "789 Juhu Tara Road, Mumbai - 400002",
+  latitude: 19.1075,
+  longitude: 72.8263,
+  is_verified: true,
+  phone_verified_at: Time.current,
+  aadhar_number: "123456789012",
+  gender: "Male",
+  date_of_birth: Date.new(1985, 3, 15),
+  physical_activity_level: "Moderately Active",
+  family_physician: "Dr. Rajesh Kumar",
+  race: "Asian",
+  height_cm: 175.0,
+  weight_kg: 78.5,
+  blood_group: "B+",
+  emergency_contact_name: "Priya Sharma",
+  emergency_contact_phone: "+919444444444",
+  profile_completed: true
+)
+
+# Medical Conditions
+PatientMedicalCondition.create!([
+  {patient: complete_patient, condition_name: "Type 2 Diabetes", diagnosed_date: Date.new(2018, 6, 10), is_ongoing: true, notes: "Moderate severity. HbA1c stable at 6.8%"},
+  {patient: complete_patient, condition_name: "Hypertension", diagnosed_date: Date.new(2019, 2, 5), is_ongoing: true, notes: "Mild severity. BP 130/85"},
+  {patient: complete_patient, condition_name: "Hyperlipidemia", diagnosed_date: Date.new(2020, 8, 20), is_ongoing: true, notes: "Mild severity. On statin therapy"}
+])
+
+# Medications
+PatientMedication.create!([
+  {patient: complete_patient, medication_name: "Metformin", dosage: "500mg", frequency: "Twice daily", prescribed_date: Date.new(2018, 6, 15), prescribed_by: "Dr. Rajesh Kumar", is_current: true},
+  {patient: complete_patient, medication_name: "Amlodipine", dosage: "5mg", frequency: "Once daily", prescribed_date: Date.new(2019, 2, 10), prescribed_by: "Dr. Rajesh Kumar", is_current: true},
+  {patient: complete_patient, medication_name: "Atorvastatin", dosage: "10mg", frequency: "Once daily", prescribed_date: Date.new(2020, 8, 25), prescribed_by: "Dr. Rajesh Kumar", is_current: true},
+  {patient: complete_patient, medication_name: "Aspirin", dosage: "75mg", frequency: "Once daily", prescribed_date: Date.new(2019, 3, 1), prescribed_by: "Dr. Rajesh Kumar", is_current: true},
+  {patient: complete_patient, medication_name: "Vitamin D3", dosage: "60000 IU", frequency: "Weekly", prescribed_date: Date.new(2021, 1, 10), prescribed_by: "Dr. Rajesh Kumar", is_current: true}
+])
+
+# Allergies
+PatientAllergy.create!([
+  {patient: complete_patient, allergen_name: "Penicillin", severity: "Severe", reaction: "Rash, breathing difficulty", diagnosed_date: Date.new(2010, 7, 5), notes: "Anaphylactic reaction 2010"},
+  {patient: complete_patient, allergen_name: "Peanuts", severity: "Moderate", reaction: "Hives, lip swelling", diagnosed_date: Date.new(2005, 3, 20), notes: "Carry antihistamines"}
+])
+
+# Surgeries
+PatientSurgery.create!([
+  {patient: complete_patient, surgery_name: "Appendectomy", surgery_date: Date.new(2015, 9, 12), hospital_name: "Lilavati Hospital", surgeon_name: "Dr. Anil Mehta"},
+  {patient: complete_patient, surgery_name: "Hernia Repair", surgery_date: Date.new(2022, 4, 18), hospital_name: "Breach Candy Hospital", surgeon_name: "Dr. Suresh Patel"}
+])
+
+# Lab Reports
+PatientMedicalReport.create!([
+  {patient: complete_patient, uploaded_by_lab: vijay_lab, uploaded_by: "Vijay Labs", report_type: "HbA1c (Diabetes)", report_date: 15.days.ago, ai_summary: "HbA1c: 6.8% (Target <7%). Well controlled."},
+  {patient: complete_patient, uploaded_by_lab: vijay_lab, uploaded_by: "Vijay Labs", report_type: "Lipid Profile", report_date: 20.days.ago, ai_summary: "Total Cholesterol: 195. LDL: 115 (slightly high)."},
+  {patient: complete_patient, uploaded_by_lab: apollo_lab, uploaded_by: "Apollo Diagnostics", report_type: "Complete Blood Count (CBC)", report_date: 30.days.ago, ai_summary: "All normal. Hb: 14.2 g/dL."},
+  {patient: complete_patient, uploaded_by_lab: apollo_lab, uploaded_by: "Apollo Diagnostics", report_type: "Kidney Function Test (KFT)", report_date: 30.days.ago, ai_summary: "eGFR: 92. Normal kidney function."},
+  {patient: complete_patient, uploaded_by_lab: vijay_lab, uploaded_by: "Vijay Labs", report_type: "Liver Function Test (LFT)", report_date: 30.days.ago, ai_summary: "Liver enzymes normal. Safe for statin."}
+])
+
+puts "✓ Rahul Sharma (+919333333333 / patient123) - Age #{complete_patient.age}, BMI #{complete_patient.bmi}"
+puts "  3 conditions, 5 meds, 2 allergies, 2 surgeries, 5 lab reports with AI summaries"
+
 puts "-"*60
 puts "Statistics:"
 puts "  Total Users: #{User.count}"
+puts "  Labs: #{User.lab.count}"
 puts "  Doctors: #{User.doctor.count} (#{User.where(role: :doctor, is_verified: true).count} verified)"
 puts "  Patients: #{User.patient.count}"
 puts "  Admins: #{User.admin.count}"
+puts "  Medical Conditions: #{PatientMedicalCondition.count}"
+puts "  Medications: #{PatientMedication.count}"
+puts "  Allergies: #{PatientAllergy.count}"
+puts "  Surgeries: #{PatientSurgery.count}"
+puts "  Medical Reports: #{PatientMedicalReport.count}"
 puts "  Appointment Slots: #{AppointmentSlot.count}"
 puts "  Appointments: #{Appointment.count}"
 puts "  Symptom Reports: #{SymptomReport.count}"
@@ -900,6 +1034,252 @@ puts "  Notifications: #{Notification.count}"
 puts "  Awards: #{Award.count}"
 puts "  Unavailable Dates: #{UnavailableDate.count}"
 puts "  Audit Logs: #{AuditLog.count}"
+puts "="*60
+
+# ===== ORGANIZATIONS =====
+puts "\nCreating organizations..."
+
+# Create Apollo Hospitals Organization
+apollo_org_user = User.create!(
+  full_name: "Apollo Hospitals",
+  email: "admin@apollohospitals.com",
+  phone_number: "+912233445566",
+  password: "org123456",
+  password_confirmation: "org123456",
+  role: :organization,
+  location_city: "Mumbai",
+  location_pin_code: "400001",
+  is_verified: true,
+  phone_verified_at: Time.current
+)
+
+apollo_org = Organization.create!(
+  user: apollo_org_user,
+  tin_number: "TIN27AABCA1234F1Z5",
+  organization_name: "Apollo Hospitals Mumbai",
+  organization_type: "Multi-Specialty Hospital",
+  address: "Apollo Hospital, Greams Lane",
+  city: "Mumbai",
+  state: "Maharashtra",
+  pincode: "400001",
+  contact_email: "admin@apollohospitals.com",
+  contact_phone: "+912233445566",
+  registration_number: "REG-MH-2010-001",
+  description: "Leading multi-specialty hospital chain providing world-class healthcare"
+)
+
+# Create Lilavati Hospital Organization
+lilavati_org_user = User.create!(
+  full_name: "Lilavati Hospital",
+  email: "admin@lilavatihospital.com",
+  phone_number: "+912266886688",
+  password: "org123456",
+  password_confirmation: "org123456",
+  role: :organization,
+  location_city: "Mumbai",
+  location_pin_code: "400050",
+  is_verified: true,
+  phone_verified_at: Time.current
+)
+
+lilavati_org = Organization.create!(
+  user: lilavati_org_user,
+  tin_number: "TIN27BBBCA5678F1Z9",
+  organization_name: "Lilavati Hospital & Research Centre",
+  organization_type: "Multi-Specialty Hospital",
+  address: "A-791, Bandra Reclamation, Bandra West",
+  city: "Mumbai",
+  state: "Maharashtra",
+  pincode: "400050",
+  contact_email: "admin@lilavatihospital.com",
+  contact_phone: "+912266886688",
+  registration_number: "REG-MH-2008-002",
+  description: "Tertiary care multi-specialty hospital with state-of-the-art facilities"
+)
+
+puts "✓ Created 2 organizations: Apollo Hospitals, Lilavati Hospital"
+
+# ===== LAB PROFILES =====
+puts "\nCreating lab profiles for existing lab users..."
+
+if vijay_lab && !vijay_lab.lab_profile
+  Lab.create!(
+    user: vijay_lab,
+    tin_number: "TIN27VIJLA9876F1Z2",
+    lab_name: "Vijay Diagnostic Labs Private Limited",
+    lab_license_number: "LAB-MH-2018-12345",
+    lab_type: "Diagnostic",
+    address: "123 MG Road, Fort, Mumbai - 400001",
+    city: "Mumbai",
+    state: "Maharashtra",
+    pincode: "400001",
+    contact_email: "contact@vijaylabs.com",
+    contact_phone: "+919111111111",
+    services_offered: "Blood Tests, X-Ray, ECG, Ultrasound, CT Scan",
+    organization: apollo_org
+  )
+end
+
+if apollo_lab && !apollo_lab.lab_profile
+  Lab.create!(
+    user: apollo_lab,
+    tin_number: "TIN27APODIA1122F1Z3",
+    lab_name: "Apollo Diagnostics Limited",
+    lab_license_number: "LAB-MH-2015-67890",
+    lab_type: "Pathology",
+    address: "456 Linking Road, Bandra West, Mumbai - 400028",
+    city: "Mumbai",
+    state: "Maharashtra",
+    pincode: "400028",
+    contact_email: "info@apollodiagnostics.com",
+    contact_phone: "+919222222222",
+    services_offered: "Pathology, Biochemistry, Microbiology, Molecular Diagnostics",
+    organization: apollo_org
+  )
+end
+
+puts "✓ Created lab profiles for Vijay Labs and Apollo Diagnostics"
+
+# ===== PHARMACIES =====
+puts "\nCreating pharmacies..."
+
+medplus_user = User.create!(
+  full_name: "MedPlus Pharmacy",
+  email: "contact@medplus.in",
+  phone_number: "+919888888888",
+  password: "pharmacy123",
+  password_confirmation: "pharmacy123",
+  role: :pharmacy,
+  location_city: "Mumbai",
+  location_pin_code: "400050",
+  is_verified: true,
+  phone_verified_at: Time.current
+)
+
+medplus_pharmacy = Pharmacy.create!(
+  user: medplus_user,
+  tin_number: "TIN27MEDPL7890F1Z6",
+  pharmacy_name: "MedPlus Pharmacy - Bandra",
+  pharmacy_license_number: "PHAR-MH-2015-1001",
+  address: "Shop 5, Bandra Link Road, Bandra West",
+  city: "Mumbai",
+  state: "Maharashtra",
+  pincode: "400050",
+  contact_email: "contact@medplus.in",
+  contact_phone: "+919888888888",
+  delivery_fee: 50.0,
+  home_delivery_available: true,
+  operating_hours: "Mon-Sat: 8AM-10PM, Sun: 9AM-9PM"
+)
+
+apollo_pharmacy_user = User.create!(
+  full_name: "Apollo Pharmacy",
+  email: "info@apollopharmacy.in",
+  phone_number: "+919777777777",
+  password: "pharmacy123",
+  password_confirmation: "pharmacy123",
+  role: :pharmacy,
+  location_city: "Mumbai",
+  location_pin_code: "400001",
+  is_verified: true,
+  phone_verified_at: Time.current
+)
+
+apollo_pharmacy = Pharmacy.create!(
+  user: apollo_pharmacy_user,
+  tin_number: "TIN27APOPH4560F1Z7",
+  pharmacy_name: "Apollo Pharmacy - Fort",
+  pharmacy_license_number: "PHAR-MH-2012-1002",
+  address: "Ground Floor, Apollo Building, Fort",
+  city: "Mumbai",
+  state: "Maharashtra",
+  pincode: "400001",
+  contact_email: "info@apollopharmacy.in",
+  contact_phone: "+919777777777",
+  delivery_fee: 40.0,
+  home_delivery_available: true,
+  operating_hours: "Mon-Sun: 24 Hours"
+)
+
+puts "✓ Created 2 pharmacies: MedPlus (+919888888888), Apollo Pharmacy (+919777777777) / pharmacy123"
+
+# ===== LINK DOCTORS TO ORGANIZATIONS =====
+puts "\nLinking doctors to organizations..."
+
+if doctor1 && doctor1.doctor_profile
+  DoctorOrganization.create!(
+    doctor: doctor1.doctor_profile,
+    organization: apollo_org,
+    department: "Cardiology",
+    designation: "Senior Consultant",
+    joined_date: Date.new(2015, 6, 1),
+    active: true
+  )
+
+  DoctorOrganization.create!(
+    doctor: doctor1.doctor_profile,
+    organization: lilavati_org,
+    department: "Cardiology",
+    designation: "Visiting Consultant",
+    joined_date: Date.new(2018, 3, 15),
+    active: true
+  )
+end
+
+if doctor2 && doctor2.doctor_profile
+  DoctorOrganization.create!(
+    doctor: doctor2.doctor_profile,
+    organization: apollo_org,
+    department: "ENT",
+    designation: "Consultant",
+    joined_date: Date.new(2017, 4, 1),
+    active: true
+  )
+end
+
+if doctor3 && doctor3.doctor_profile
+  DoctorOrganization.create!(
+    doctor: doctor3.doctor_profile,
+    organization: lilavati_org,
+    department: "Dermatology",
+    designation: "Senior Consultant",
+    joined_date: Date.new(2016, 8, 10),
+    active: true
+  )
+end
+
+puts "✓ Linked doctors to organizations"
+
+# ===== PATIENT PROFILE FOR COMPREHENSIVE PATIENT =====
+if complete_patient && !complete_patient.patient_profile
+  Patient.create!(
+    user: complete_patient,
+    aadhar_number: complete_patient.aadhar_number || "123456789012",
+    full_name: complete_patient.full_name,
+    gender: complete_patient.gender,
+    date_of_birth: complete_patient.date_of_birth,
+    phone_number: complete_patient.phone_number,
+    blood_group: complete_patient.blood_group,
+    height_cm: complete_patient.height_cm,
+    weight_kg: complete_patient.weight_kg,
+    physical_activity_level: complete_patient.physical_activity_level,
+    race: complete_patient.race,
+    family_physician: complete_patient.family_physician,
+    emergency_contact_name: complete_patient.emergency_contact_name,
+    emergency_contact_phone: complete_patient.emergency_contact_phone,
+    profile_completed: complete_patient.profile_completed
+  )
+  puts "✓ Created patient profile for Rahul Sharma"
+end
+
+puts "="*60
+puts "Extended Statistics:"
+puts "  Organizations: #{Organization.count}"
+puts "  Lab Profiles: #{Lab.count}"
+puts "  Pharmacy Profiles: #{Pharmacy.count}"
+puts "  Patient Profiles: #{Patient.count}"
+puts "  Doctor Profiles: #{Doctor.count}"
+puts "  Doctor-Organization Links: #{DoctorOrganization.count}"
 puts "="*60
 puts "\n✓ Seed data created successfully!"
 puts "\nAll database tables now have seed data!"

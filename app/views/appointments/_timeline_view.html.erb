@@ -1,0 +1,303 @@
+<% 
+  # Combine appointments and blocked slots into timeline
+  timeline_items = []
+  
+  appointments.each do |apt|
+    is_own_appointment = current_patient? && apt.patient_id == current_user.id
+    timeline_items << {
+      type: :appointment,
+      data: apt,
+      start_time: apt.scheduled_start,
+      end_time: apt.scheduled_end,
+      is_own: is_own_appointment
+    }
+  end
+  
+  (blocked_slots || []).each do |slot|
+    timeline_items << {
+      type: :blocked_slot,
+      data: slot,
+      start_time: slot.start_time,
+      end_time: slot.end_time
+    }
+  end
+  
+  timeline_items.sort_by! { |item| item[:start_time] }
+%>
+
+<% if timeline_items.any? %>
+  <div class="bg-white rounded-lg shadow overflow-hidden">
+    <!-- Timeline Header -->
+    <div class="bg-gradient-to-r from-primary-600 to-primary-700 px-6 py-4">
+      <div class="flex items-center text-white">
+        <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+        </svg>
+        <div>
+          <h2 class="text-xl font-semibold"><%= Time.current.strftime("%A, %B %d, %Y") %></h2>
+          <p class="text-primary-100 text-sm"><%= timeline_items.length %> <%= timeline_items.length == 1 ? 'item' : 'items' %> scheduled</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Timeline Grid -->
+    <div class="divide-y divide-gray-200">
+      <% timeline_items.each do |item| %>
+        <% if item[:type] == :appointment %>
+          <% appointment = item[:data] %>
+          <% is_own = item[:is_own] %>
+          <% show_details = current_doctor? || is_own %>
+
+          <div class="flex <%= appointment.status_background_color %> hover:opacity-90 transition-colors <%= 'appointment-item' if current_doctor? %>" <%= "data-id=\"#{appointment.id}\"" if current_doctor? %>>
+            <!-- Time Column -->
+            <div class="flex-shrink-0 w-48 border-r border-gray-200 bg-gray-50 px-6 py-4">
+              <div class="text-sm font-semibold text-gray-900">
+                <%= appointment.scheduled_start.strftime("%I:%M %p") %>
+              </div>
+              <div class="text-xs text-gray-500">
+                <%= appointment.scheduled_end.strftime("%I:%M %p") %>
+              </div>
+              <div class="text-xs text-gray-600 mt-1">
+                (<%= appointment.duration_minutes %> min)
+              </div>
+            </div>
+
+            <!-- Content Column -->
+            <div class="flex-1 px-6 py-4">
+              <div class="flex items-start justify-between">
+                <% if current_doctor? %>
+                  <div class="drag-handle cursor-move mr-4 flex-shrink-0 text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/>
+                    </svg>
+                  </div>
+                <% end %>
+
+                <div class="flex-1">
+                  <% if show_details %>
+                    <!-- Full Details (Doctor or Own Appointment) -->
+                    <div class="flex items-center gap-3 mb-2">
+                      <h3 class="text-lg font-semibold text-gray-900">
+                        <% if current_doctor? %>
+                          <%= appointment.patient.full_name %>
+                        <% else %>
+                          Dr. <%= appointment.doctor.full_name %>
+                        <% end %>
+                      </h3>
+                      <% if appointment.moved_by_doctor? %>
+                        <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                          Rescheduled
+                        </span>
+                      <% end %>
+                    </div>
+
+                    <div class="flex items-center gap-4 text-sm text-gray-600 mb-2">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                        <%= case appointment.status
+                            when 'pending_payment' then 'bg-yellow-100 text-yellow-800'
+                            when 'confirmed' then 'bg-blue-100 text-blue-800'
+                            when 'completed' then 'bg-green-100 text-green-800'
+                            when 'cancelled' then 'bg-red-100 text-red-800'
+                            when 'moved_by_doctor' then 'bg-purple-100 text-purple-800'
+                            else 'bg-gray-100 text-gray-800'
+                            end %>">
+                        <%= appointment.status.humanize %>
+                      </span>
+
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                        <%= case appointment.payment_status
+                            when 'unpaid' then 'bg-red-100 text-red-800'
+                            when 'partial_paid' then 'bg-yellow-100 text-yellow-800'
+                            when 'paid' then 'bg-green-100 text-green-800'
+                            else 'bg-gray-100 text-gray-800'
+                            end %>">
+                        Payment: <%= appointment.payment_status.humanize %>
+                      </span>
+                    </div>
+
+                    <% if current_doctor? && appointment.patient_notes.present? %>
+                      <div class="mt-2 text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
+                        <strong class="text-blue-900">Patient notes:</strong> <%= truncate(appointment.patient_notes, length: 150) %>
+                      </div>
+                    <% end %>
+                  <% else %>
+                    <!-- Blurred/Hidden Details (Other Patients) -->
+                    <div class="flex items-center gap-3">
+                      <div class="w-12 h-12 rounded-full bg-gray-300 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                      </div>
+                      <div class="blur-sm select-none">
+                        <div class="h-5 w-32 bg-gray-300 rounded mb-2"></div>
+                        <div class="h-4 w-24 bg-gray-200 rounded"></div>
+                      </div>
+                      <span class="ml-4 inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium bg-gray-200 text-gray-600">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                        Busy
+                      </span>
+                    </div>
+                  <% end %>
+                </div>
+
+                <% if show_details %>
+                  <div class="ml-4 flex-shrink-0">
+                    <%= link_to "View Details", appointment_path(appointment), class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500" %>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          </div>
+        <% else %>
+          <!-- Blocked Slot -->
+          <% slot = item[:data] %>
+          <div class="flex bg-orange-50 hover:bg-orange-100 transition-colors">
+            <!-- Time Column -->
+            <div class="flex-shrink-0 w-48 border-r border-orange-200 bg-orange-100 px-6 py-4">
+              <div class="text-sm font-semibold text-orange-900">
+                <%= slot.start_time.strftime("%I:%M %p") %>
+              </div>
+              <div class="text-xs text-orange-700">
+                <%= slot.end_time.strftime("%I:%M %p") %>
+              </div>
+              <div class="text-xs text-orange-600 mt-1">
+                (<%= slot.duration_minutes %> min)
+              </div>
+            </div>
+
+            <!-- Content Column -->
+            <div class="flex-1 px-6 py-4">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                  </svg>
+                  <div>
+                    <h3 class="text-lg font-semibold text-orange-900"><%= slot.reason %></h3>
+                    <% if slot.notes.present? %>
+                      <p class="text-sm text-orange-700 mt-1"><%= slot.notes %></p>
+                    <% end %>
+                  </div>
+                </div>
+
+                <% if current_doctor? %>
+                  <%= button_to doctors_blocked_slot_path(slot), method: :delete, data: { confirm: 'Remove this blocked slot?' }, class: "inline-flex items-center px-3 py-2 border border-orange-300 text-sm font-medium rounded-md text-orange-700 bg-white hover:bg-orange-50" do %>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  <% end %>
+                <% end %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if current_doctor? %>
+    <!-- Drag and Drop Script -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        const appointmentsList = document.querySelector('.divide-y');
+        if (!appointmentsList) return;
+
+        // Only make appointment items draggable
+        const sortable = new Sortable(appointmentsList, {
+          animation: 150,
+          handle: '.drag-handle',
+          filter: ':not(.appointment-item)',
+          ghostClass: 'bg-blue-50',
+          dragClass: 'shadow-xl',
+
+          onEnd: function(evt) {
+            const appointmentIds = Array.from(appointmentsList.querySelectorAll('.appointment-item'))
+              .map(item => item.dataset.id);
+
+            const date = '<%= Time.current.to_date %>';
+
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'fixed top-4 right-4 bg-blue-600 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            loadingDiv.innerHTML = '<div class="flex items-center gap-2"><svg class="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span>Updating appointments...</span></div>';
+            document.body.appendChild(loadingDiv);
+
+            fetch('/appointments/reorder', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+              },
+              body: JSON.stringify({
+                appointment_ids: appointmentIds,
+                date: date
+              })
+            })
+            .then(response => response.json())
+            .then(data => {
+              document.body.removeChild(loadingDiv);
+
+              if (data.success) {
+                const successDiv = document.createElement('div');
+                successDiv.className = 'fixed top-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+
+                let message = 'Appointments reordered successfully!';
+                if (data.notifications_sent && data.notifications_sent.length > 0) {
+                  message += ` Notifications sent to: ${data.notifications_sent.join(', ')}`;
+                }
+
+                successDiv.innerHTML = `<div class="flex items-center gap-2"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg><span>${message}</span></div>`;
+                document.body.appendChild(successDiv);
+
+                setTimeout(() => {
+                  successDiv.remove();
+                  window.location.reload();
+                }, 3000);
+              } else {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'fixed top-4 right-4 bg-red-600 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                errorDiv.innerHTML = `<div class="flex items-center gap-2"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg><span>Failed to reorder appointments</span></div>`;
+                document.body.appendChild(errorDiv);
+
+                setTimeout(() => {
+                  errorDiv.remove();
+                  window.location.reload();
+                }, 2000);
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              document.body.removeChild(loadingDiv);
+
+              const errorDiv = document.createElement('div');
+              errorDiv.className = 'fixed top-4 right-4 bg-red-600 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+              errorDiv.innerHTML = `<div class="flex items-center gap-2"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg><span>Network error. Please try again.</span></div>`;
+              document.body.appendChild(errorDiv);
+
+              setTimeout(() => {
+                errorDiv.remove();
+                window.location.reload();
+              }, 2000);
+            });
+          }
+        });
+      });
+    </script>
+  <% end %>
+<% else %>
+  <div class="bg-white rounded-lg shadow p-12 text-center">
+    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+    </svg>
+    <h3 class="mt-2 text-sm font-medium text-gray-900">No appointments today</h3>
+    <p class="mt-1 text-sm text-gray-500">
+      <% if current_patient? %>
+        You don't have any appointments scheduled for today.
+      <% else %>
+        Your schedule is clear for today.
+      <% end %>
+    </p>
+  </div>
+<% end %>

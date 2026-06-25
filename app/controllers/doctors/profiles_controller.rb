@@ -10,19 +10,27 @@ module Doctors
 
     def update
       @doctor = current_user
+      @doctor_profile = @doctor.doctor_profile
 
-      # Process certificates and awards
+      # Ensure doctor profile exists
+      @doctor_profile ||= @doctor.create_doctor_profile!
+
+      # Process certificates and awards for doctor_profile
       if params[:certificates].present?
         certificates_data = params[:certificates].reject { |c| c[:name].blank? }
-        @doctor.certificates = certificates_data.to_json
+        @doctor_profile.certificates = certificates_data.to_json
       end
 
       if params[:awards].present?
         awards_data = params[:awards].reject { |a| a[:title].blank? }
-        @doctor.awards = awards_data.to_json
+        @doctor_profile.awards_data = awards_data.to_json
       end
 
-      if @doctor.update(doctor_params)
+      # Update user and doctor_profile separately
+      user_updated = @doctor.update(user_params)
+      profile_updated = @doctor_profile.update(doctor_profile_params)
+
+      if user_updated && profile_updated
         flash[:notice] = 'Profile updated successfully'
         redirect_to doctors_dashboard_path
       else
@@ -48,7 +56,7 @@ module Doctors
       end
     end
 
-    def doctor_params
+    def user_params
       params.require(:user).permit(
         :full_name,
         :email,
@@ -56,14 +64,23 @@ module Doctors
         :address,
         :location_city,
         :location_pin_code,
+        :latitude,
+        :longitude,
+        :avatar
+      )
+    end
+
+    def doctor_profile_params
+      params.require(:user).permit(
         :specialization,
         :years_of_experience,
-        :medical_registration_number,
+        :medical_license_number,
+        :aadhar_number,
         :consultation_fee_initial,
         :consultation_fee_due,
         :bio,
+        :about_bio,
         :clinic_address,
-        :avatar,
         :profile_photo,
         :medical_certificate
       )
