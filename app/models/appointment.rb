@@ -14,6 +14,16 @@ class Appointment < ApplicationRecord
     paid: 2
   }
 
+  enum appointment_type: {
+    in_person: 0,
+    teleconsultation: 1
+  }
+
+  # Patients/doctors may join the secure video room a few minutes before the
+  # slot and for a short grace period after it ends.
+  JOIN_GRACE_BEFORE = 5.minutes
+  JOIN_GRACE_AFTER = 15.minutes
+
   # Associations
   belongs_to :doctor, class_name: 'User', foreign_key: :doctor_id
   belongs_to :patient, class_name: 'User', foreign_key: :patient_id
@@ -34,6 +44,8 @@ class Appointment < ApplicationRecord
   scope :this_week, -> { where(scheduled_start: Time.current.beginning_of_week..Time.current.end_of_week) }
 
   # Callbacks
+  before_create :assign_room_token, if: :teleconsultation?
+  before_save :clear_room_token_on_cancel
   after_update :notify_patient_if_rescheduled, if: :saved_change_to_scheduled_start?
 
   # Instance methods
@@ -59,6 +71,7 @@ class Appointment < ApplicationRecord
   end
 
   def confirm_payment!
+    assign_room_token if teleconsultation? && room_token.blank?
     update!(payment_status: :partial_paid, status: :confirmed)
 
     # Notify doctor
@@ -74,7 +87,37 @@ class Appointment < ApplicationRecord
     ((scheduled_end - scheduled_start) / 60).to_i
   end
 
+  # True while the live video room should accept connections: a short grace
+  # window around the booked slot.
+  def join_window?
+    return false if scheduled_start.blank? || scheduled_end.blank?
+
+    Time.current.between?(scheduled_start - JOIN_GRACE_BEFORE, scheduled_end + JOIN_GRACE_AFTER)
+  end
+
+  # Authoritative gate for the teleconsultation room, enforced at both the
+  # controller and the ActionCable channel (defense in depth). Only the booked
+  # patient and the assigned doctor may join, only for a paid+confirmed
+  # teleconsultation, and only inside the join window.
+  def joinable_by?(user)
+    return false unless user
+
+    teleconsultation? &&
+      confirmed? &&
+      !unpaid? &&
+      (user == patient || user == doctor) &&
+      join_window?
+  end
+
   private
+
+  def assign_room_token
+    self.room_token ||= SecureRandom.urlsafe_base64(24)
+  end
+
+  def clear_room_token_on_cancel
+    self.room_token = nil if will_save_change_to_status? && cancelled?
+  end
 
   def scheduled_end_after_scheduled_start
     return if scheduled_end.blank? || scheduled_start.blank?

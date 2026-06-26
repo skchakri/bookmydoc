@@ -1,0 +1,105 @@
+<% content_for :title, "Teleconsultation" %>
+<%
+  is_doctor = current_user == @appointment.doctor
+  other_party = is_doctor ? @appointment.patient : @appointment.doctor
+  other_name = is_doctor ? other_party.full_name : "Dr. #{other_party.full_name}"
+%>
+
+<div class="relative h-screen w-screen overflow-hidden bg-gray-900 text-white"
+     data-controller="teleconsult"
+     data-teleconsult-room-token-value="<%= @appointment.room_token %>"
+     data-teleconsult-initiator-value="<%= is_doctor %>"
+     data-teleconsult-return-url-value="<%= appointment_path(@appointment) %>">
+
+  <!-- Remote video (full screen) -->
+  <video data-teleconsult-target="remoteVideo" autoplay playsinline
+         class="absolute inset-0 h-full w-full object-cover bg-gray-900"></video>
+
+  <!-- Waiting placeholder (shown until a remote stream arrives) -->
+  <div data-teleconsult-target="placeholder"
+       class="absolute inset-0 flex flex-col items-center justify-center bg-gray-900">
+    <div class="w-24 h-24 rounded-full bg-primary-600/30 flex items-center justify-center mb-4">
+      <span class="text-4xl font-bold text-primary-200"><%= other_name[0] %></span>
+    </div>
+    <p class="text-lg font-semibold"><%= other_name %></p>
+    <p class="text-sm text-gray-400 mt-1">Waiting to connect…</p>
+  </div>
+
+  <!-- Top bar -->
+  <div class="absolute top-0 inset-x-0 p-4 flex items-start justify-between bg-gradient-to-b from-black/60 to-transparent">
+    <div>
+      <p class="text-sm font-semibold">Consultation with <%= other_name %></p>
+      <p class="text-xs text-gray-300">
+        <%= @appointment.scheduled_start.strftime("%b %d, %Y · %I:%M %p") %>
+      </p>
+    </div>
+    <span data-teleconsult-target="status"
+          class="bg-gray-700/90 text-white text-sm font-medium px-4 py-2 rounded-full shadow">
+      Starting…
+    </span>
+  </div>
+
+  <!-- Local video (picture-in-picture) -->
+  <video data-teleconsult-target="localVideo" autoplay playsinline muted
+         class="absolute bottom-24 right-4 w-32 sm:w-44 aspect-video rounded-lg border-2 border-white/30 object-cover bg-black shadow-lg"></video>
+
+  <!-- Control bar -->
+  <div class="absolute bottom-0 inset-x-0 p-4 flex items-center justify-center gap-3 bg-gradient-to-t from-black/70 to-transparent">
+    <button type="button" data-teleconsult-target="micButton" data-action="teleconsult#toggleMic"
+            class="flex flex-col items-center gap-1 px-4 py-2 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-14 0m7 7v4m-4 0h8m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+      </svg>
+      <span class="text-xs" data-label>Mute</span>
+    </button>
+
+    <button type="button" data-teleconsult-target="cameraButton" data-action="teleconsult#toggleCamera"
+            class="flex flex-col items-center gap-1 px-4 py-2 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+      </svg>
+      <span class="text-xs" data-label>Stop video</span>
+    </button>
+
+    <button type="button" data-teleconsult-target="audioOnlyButton" data-action="teleconsult#switchToAudioOnly"
+            class="flex flex-col items-center gap-1 px-4 py-2 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"
+            title="Switch to audio-only for low bandwidth">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10v4a1 1 0 001 1h3l4 4V5L7 9H4a1 1 0 00-1 1z"></path>
+      </svg>
+      <span class="text-xs">Audio only</span>
+    </button>
+
+    <button type="button" data-action="teleconsult#endCall"
+            class="flex flex-col items-center gap-1 px-5 py-2 rounded-full bg-red-600 hover:bg-red-700 transition-colors">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M21 15.46l-5.27-.61-2.52 2.52a15.045 15.045 0 01-6.59-6.59l2.53-2.53L8.54 3H3.03C2.45 13.18 10.82 21.55 21 20.97v-5.51z" transform="rotate(135 12 12)"/>
+      </svg>
+      <span class="text-xs">End</span>
+    </button>
+  </div>
+
+  <!-- Permission / device error panel -->
+  <div data-teleconsult-target="errorPanel"
+       class="hidden absolute inset-0 z-10 flex items-center justify-center bg-gray-900/95 p-6">
+    <div class="max-w-md text-center">
+      <div class="w-16 h-16 mx-auto rounded-full bg-red-500/20 flex items-center justify-center mb-4">
+        <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+      </div>
+      <h2 class="text-lg font-semibold mb-2">Can't start the call</h2>
+      <p data-teleconsult-target="errorMessage" class="text-sm text-gray-300 mb-6">
+        We couldn't access your camera or microphone.
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button type="button" onclick="window.location.reload()"
+                class="px-4 py-2 rounded-md bg-primary-600 hover:bg-primary-700 text-sm font-medium">
+          Retry
+        </button>
+        <%= link_to "Back to appointment", appointment_path(@appointment),
+            class: "px-4 py-2 rounded-md bg-gray-700 hover:bg-gray-600 text-sm font-medium text-white" %>
+      </div>
+    </div>
+  </div>
+</div>

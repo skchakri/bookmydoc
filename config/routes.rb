@@ -52,6 +52,7 @@ Rails.application.routes.draw do
     member do
       get :payment_confirm
       post :payment_confirm
+      get :consult
     end
   end
 
