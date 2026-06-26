@@ -98,4 +98,33 @@ RSpec.describe "Teleconsultation", type: :request do
       expect(response).to redirect_to(login_path)
     end
   end
+
+  describe "PATCH /appointments/:id (consultation notes + prescription)" do
+    it "lets the assigned doctor save notes and prescription to the health record" do
+      appt = teleconsult
+      login_as(doctor)
+
+      patch appointment_path(appt), params: {
+        appointment: {
+          doctor_notes: "Reviewed symptoms over video.",
+          prescription: "Paracetamol 500mg twice daily for 3 days."
+        }
+      }
+
+      appt.reload
+      expect(appt.doctor_notes).to eq("Reviewed symptoms over video.")
+      expect(appt.prescription).to eq("Paracetamol 500mg twice daily for 3 days.")
+    end
+
+    it "does not let a patient set the prescription" do
+      appt = teleconsult
+      login_as(patient)
+
+      patch appointment_path(appt), params: {
+        appointment: { prescription: "self-prescribed" }
+      }
+
+      expect(appt.reload.prescription).to be_blank
+    end
+  end
 end
