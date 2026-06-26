@@ -1,6 +1,6 @@
 class AppointmentsController < ApplicationController
   before_action :require_login
-  before_action :set_appointment, only: [:show, :update, :payment_confirm]
+  before_action :set_appointment, only: [:show, :update, :payment_confirm, :consult]
 
   def index
     @appointments = if current_patient?
@@ -88,6 +88,16 @@ class AppointmentsController < ApplicationController
     end
   end
 
+  def consult
+    unless @appointment.joinable_by?(current_user)
+      flash[:alert] = consult_unavailable_reason
+      redirect_to @appointment and return
+    end
+
+    audit_log(action: 'join_consult', target: @appointment)
+    render :consult, layout: 'consult'
+  end
+
   def payment_confirm
     unless can_view_appointment?
       flash[:alert] = "Access denied"
@@ -120,7 +130,18 @@ class AppointmentsController < ApplicationController
   end
 
   def appointment_params
-    params.require(:appointment).permit(:doctor_id, :scheduled_start, :scheduled_end, :patient_notes)
+    params.require(:appointment).permit(:doctor_id, :scheduled_start, :scheduled_end, :patient_notes, :appointment_type)
+  end
+
+  # Human-friendly explanation shown when a teleconsult room can't be joined,
+  # so patients/doctors know whether to pay, wait, or that the link is wrong.
+  def consult_unavailable_reason
+    return "This is an in-person appointment." unless @appointment.teleconsultation?
+    return "Access denied" unless @appointment.patient == current_user || @appointment.doctor == current_user || current_admin?
+    return "Complete payment to join the consultation." if @appointment.unpaid? || !@appointment.confirmed?
+    return "The consultation room opens 5 minutes before your scheduled time." unless @appointment.join_window?
+
+    "This consultation room isn't available right now."
   end
 
   def can_view_appointment?
@@ -191,7 +212,7 @@ class AppointmentsController < ApplicationController
 
   def appointment_update_params
     if current_doctor?
-      params.require(:appointment).permit(:doctor_notes, :audio_recording_url, :screenshot_attachment)
+      params.require(:appointment).permit(:doctor_notes, :prescription, :audio_recording_url, :screenshot_attachment)
     else
       params.require(:appointment).permit(:patient_notes)
     end
